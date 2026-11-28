@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخازن مشروع الطرق</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#172e2d;font:16px Tahoma,Arial,sans-serif}header{background:#123d3a;color:white;padding:22px max(5%,24px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:25px;margin:0}main{max-width:1320px;margin:auto;padding:22px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}nav button{background:white;color:#174e48;border:1px solid #c9dbd8}nav button[aria-selected=true]{background:#17665b;color:white}button,.button{background:#17665b;color:white;border:0;border-radius:8px;padding:10px 15px;cursor:pointer;text-decoration:none;font:inherit;display:inline-block}button:focus-visible,a:focus-visible{outline:3px solid #d58b39}header a{color:white}section,aside{background:white;border:1px solid #d9e5e2;padding:20px;margin-block:14px;border-radius:13px}h2{font-size:19px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}label{display:grid;gap:6px}input,select{width:100%;border:1px solid #b7ceca;border-radius:7px;background:white;padding:9px;color:inherit;font:inherit}input[dir=ltr]{text-align:right}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid #e0ebe9;padding:10px}th{background:#edf5f3}tbody tr:nth-child(even){background:#f8fbfb}.scroll{overflow:auto}.error{background:#fff0eb;color:#902c19}.low{color:#973213;font-weight:bold}.remove{background:#f5e9e6;color:#8a3026}.line{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:9px;margin:10px 0}.muted{color:#506967}.badge{background:#e1eeec;border-radius:20px;padding:5px 10px}.list{margin-top:20px}@media(max-width:600px){.line{grid-template-columns:1fr 1fr}}@media print{header a,nav,form,.actions{display:none!important}body{background:white}main{padding:0}section{border:0}}
+</style>
+<header><h1>مخازن مشروع الطرق</h1><a href="/backup">تنزيل نسخة احتياطية</a></header>
+<main>
+{{if .Error}}<aside role="alert" class="error">{{.Error}}</aside>{{end}}
+<nav aria-label="شاشات المخزون">
+<button type="button" data-tab="report">الأرصدة وكارت الصنف</button>
+<button type="button" data-tab="document">تسجيل إذن</button>
+<button type="button" data-tab="warehouse">المخازن</button>
+<button type="button" data-tab="item">الأصناف والأصول</button>
+<button type="button" data-tab="opening">استيراد الأرصدة</button>
+<button type="button" data-tab="settings">النسخ الاحتياطي</button>
+</nav>
+<section id="report" data-panel>
+<h2>الأرصدة وكارت الصنف</h2>
+<form method="get">
+<div class="grid">
+<label>المخزن<select name="warehouse"><option value="">كل المخازن</option>{{range .Store.Warehouses}}<option value="{{.Code}}" {{if eq .Code $.Warehouse}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>الصنف<select name="item"><option value="">كل الأصناف</option>{{range .Store.Items}}<option value="{{.Code}}" {{if eq .Code $.Item}}selected{{end}}>{{.Code}} · {{.Name}}</option>{{end}}</select></label>
+<label>حركات من تاريخ<input type="date" name="start" value="{{.Start}}"></label>
+<label>الرصيد والحركات حتى<input type="date" name="end" value="{{.End}}"></label>
+</div>
+<div class="actions"><button>عرض</button><button name="export" value="1">تصدير كارت الصنف CSV</button><button type="button" onclick="print()">طباعة التقرير</button></div>
+</form>
+<h3>الأرصدة</h3>
+<div class="scroll"><table><thead><tr><th>المخزن</th><th>الكود</th><th>الوصف</th><th>الوحدة</th><th>الرصيد</th><th>قيمة الرصيد</th></tr></thead><tbody>
+{{range .Rows}}<tr><td>{{.Warehouse.Name}}</td><td>{{.Item.Code}}</td><td>{{.Item.Name}}</td><td>{{.Item.Unit}}</td><td {{if .Low}}class="low" title="أقل من الحد الأدنى"{{end}}>{{amount .Balance.Qty}}</td><td>{{amount .Balance.Value}}</td></tr>{{else}}<tr><td colspan="6">عرّف المخازن والأصناف لعرض الأرصدة.</td></tr>{{end}}
+</tbody></table></div>
+<h3>الحركات</h3>
+<div class="scroll"><table><thead><tr><th>كود الخامة</th><th>التاريخ</th><th>رقم الإذن</th><th>النوع</th><th>المخزن</th><th>أمر التوريد</th><th>الجهة</th><th>المشروع / الموقع</th><th>الكمية</th><th>القيمة</th><th>رصيد الكمية</th><th>قيمة الرصيد</th></tr></thead><tbody>
+{{range .Entries}}<tr><td>{{.Item}}</td><td>{{.Document.Date}}</td><td>{{.Document.Number}}</td><td>{{.Document.Kind}}</td><td>{{.Warehouse}}</td><td>{{.Document.Order}}</td><td>{{.Document.Party}}</td><td>{{.Document.Project}}</td><td>{{amount .Qty}}</td><td>{{amount .Value}}</td><td>{{amount .After.Qty}}</td><td>{{amount .After.Value}}</td></tr>{{else}}<tr><td colspan="12">مفيش حركات في النطاق المحدد.</td></tr>{{end}}
+</tbody></table></div>
+</section>
+<section id="document" data-panel hidden>
+<h2>تسجيل إذن</h2>
+<form method="post" action="/?tab=document">
+<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="action" value="document">
+<div class="grid">
+<label>نوع الإذن<select name="kind" id="kind"><option>إضافة</option><option>صرف</option><option>تحويل</option><option>رصيد افتتاحي</option></select></label>
+<label>رقم الإذن<input required name="number"></label>
+<label>التاريخ<input required type="date" name="date" value="{{.Today}}"></label>
+<label>المخزن<select name="from" required><option value="">اختار المخزن</option>{{range .Store.Warehouses}}<option value="{{.Code}}">{{.Name}}</option>{{end}}</select></label>
+<label id="destination">مخزن الوجهة<select name="to"><option value="">اختار المخزن</option>{{range .Store.Warehouses}}<option value="{{.Code}}">{{.Name}}</option>{{end}}</select></label>
+<label id="purchase">رقم أمر التوريد<input name="order"></label>
+<label id="counterparty"><span>المورد أو جهة الصرف</span><input name="party"></label>
+<label>المشروع أو الموقع<input name="project"></label>
+<label>ملاحظات<input name="note"></label>
+</div>
+<h3>بنود الإذن</h3>
+<div id="lines"></div>
+<template id="line"><div class="line"><label>الصنف<select name="item" required><option value="">اختار الصنف</option>{{range .Store.Items}}<option value="{{.Code}}">{{.Code}} · {{.Name}} ({{.Unit}})</option>{{end}}</select></label><label>الكمية<input name="qty" required inputmode="decimal" dir="ltr"></label><label data-price>سعر الوحدة<input name="price" inputmode="decimal" dir="ltr"></label><button class="remove" type="button">حذف البند</button></div></template>
+<div class="actions"><button type="button" id="add">إضافة بند</button><button>حفظ وترحيل الإذن</button></div>
+</form>
+</section>
+<section id="warehouse" data-panel hidden>
+<h2>المخازن</h2>
+<form method="post" action="/?tab=warehouse">
+<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="action" value="warehouse">
+<div class="grid"><label>كود المخزن<input name="code" required></label><label>اسم المخزن<input name="name" required></label><label>المخزن الرئيسي<select name="parent"><option value="">مخزن رئيسي مستقل</option>{{range .Store.Warehouses}}{{if not .Parent}}<option value="{{.Code}}">{{.Name}}</option>{{end}}{{end}}</select></label></div>
+<div class="actions"><button>حفظ المخزن</button></div></form>
+<div class="scroll list"><table><thead><tr><th>الكود</th><th>اسم المخزن</th><th>كود الرئيسي</th></tr></thead><tbody>{{range .Store.Warehouses}}<tr><td>{{.Code}}</td><td>{{.Name}}</td><td>{{.Parent}}</td></tr>{{end}}</tbody></table></div>
+</section>
+<section id="item" data-panel hidden>
+<h2>الأصناف والأصول</h2>
+<form method="post" action="/?tab=item">
+<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="action" value="item">
+<div class="grid"><label>كود الصنف أو الأصل<input name="code" required></label><label>الوصف<input name="name" required></label><label>وحدة القياس<input name="unit" required></label><label>التصنيف<select name="kind"><option>خامة</option><option>أصل</option></select></label><label>حد تنبيه الرصيد<input name="minimum" inputmode="decimal" dir="ltr"></label></div>
+<div class="actions"><button>حفظ الصنف</button></div></form>
+<div class="scroll list"><table><thead><tr><th>الكود</th><th>الوصف</th><th>الوحدة</th><th>التصنيف</th><th>حد التنبيه</th></tr></thead><tbody>{{range .Store.Items}}<tr><td>{{.Code}}</td><td>{{.Name}}</td><td>{{.Unit}}</td><td>{{.Kind}}</td><td>{{amount .Minimum}}</td></tr>{{end}}</tbody></table></div>
+</section>
+<section id="opening" data-panel hidden>
+<h2>استيراد الأرصدة الافتتاحية</h2>
+<p class="muted">عرّف المخازن الأول. افتح القالب في Excel، واكتب الأكواد كنوع نص، واحفظ بصيغة CSV UTF-8. كل صف يمثل رصيد صنف واحد في مخزن واحد.</p>
+<a href="/opening-template">تنزيل قالب الأرصدة الافتتاحية</a>
+<form id="opening-form" method="post" action="/?tab=opening">
+<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="action" value="opening">
+<input type="hidden" name="data">
+<div class="grid list">
+<label>رقم إذن الافتتاح<input name="number" required></label>
+<label>تاريخ الافتتاح<input type="date" name="date" value="{{.Today}}" required></label>
+<label>ملف الأرصدة<input id="opening-file" type="file" accept=".csv,text/csv" required></label>
+</div>
+<div class="actions"><button>استيراد وترحيل الأرصدة</button></div>
+</form>
+</section>
+<section id="settings" data-panel hidden>
+<h2>استرجاع نسخة احتياطية</h2>
+<p class="muted">الاسترجاع هيستبدل البيانات الحالية. البرنامج هيحفظ نسخة منها تلقائيًا قبل الاسترجاع.</p>
+<form id="restore" method="post" action="/?tab=settings">
+<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="action" value="restore">
+<input type="hidden" name="backup">
+<label>ملف النسخة الاحتياطية<input id="backup-file" type="file" accept=".json,application/json" required></label>
+<div class="actions"><button>استرجاع النسخة</button></div>
+</form>
+</section>
+</main>
+<script>
+const tabs=[...document.querySelectorAll('[data-tab]')];
+function tab(name){
+ if(!tabs.some(button=>button.dataset.tab===name))name='report';
+ for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.id!==name;
+ for(const button of tabs)button.setAttribute('aria-selected',button.dataset.tab===name);
+}
+for(const button of tabs)button.onclick=()=>tab(button.dataset.tab);
+tab(new URLSearchParams(location.search).get('tab'));
+const kind=document.querySelector('#kind');
+const lines=document.querySelector('#lines');
+function toggle(selector,active){
+ const label=document.querySelector(selector);
+ label.style.display=active?'':'none';
+ label.querySelector('input,select').required=active;
+}
+function fields(){
+ const purchase=kind.value==='إضافة';
+ const opening=kind.value==='رصيد افتتاحي';
+ toggle('#destination',kind.value==='تحويل');
+ toggle('#purchase',purchase);
+ toggle('#counterparty',purchase||kind.value==='صرف');
+ document.querySelector('#counterparty span').textContent=purchase?'المورد':'جهة الصرف أو المستلم';
+ for(const label of lines.querySelectorAll('[data-price]')){
+  label.style.visibility=purchase||opening?'visible':'hidden';
+  label.querySelector('input').required=purchase||opening;
+ }
+ for(const button of lines.querySelectorAll('.remove'))button.disabled=lines.children.length<=1;
+}
+function addLine(){
+ const line=document.querySelector('#line').content.firstElementChild.cloneNode(true);
+ line.querySelector('.remove').onclick=()=>{line.remove();fields()};
+ lines.append(line);fields();
+}
+kind.onchange=fields;
+document.querySelector('#add').onclick=addLine;
+addLine();
+document.querySelector('#restore').onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const file=document.querySelector('#backup-file').files[0];
+ if(file.size>8*1024*1024){alert('الحد الأقصى لحجم ملف الاسترجاع ٨ ميجابايت.');return;}
+ if(!confirm('تأكد إنك عايز تسترجع النسخة وتستبدل البيانات الحالية.'))return;
+ try{form.elements.backup.value=await file.text();form.submit();}
+ catch{alert('تعذر قراءة ملف النسخة.');}
+};
+document.querySelector('#opening-form').onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const file=document.querySelector('#opening-file').files[0];
+ if(file.size>5*1024*1024){alert('الحد الأقصى لحجم ملف الاستيراد ٥ ميجابايت.');return;}
+ if(!confirm('تأكد إن الملف فيه أرصدة افتتاحية جاهزة للترحيل.'))return;
+ try{form.elements.data.value=await file.text();form.submit();}
+ catch{alert('تعذر قراءة ملف الأرصدة.');}
+};
+</script>
+</html>
